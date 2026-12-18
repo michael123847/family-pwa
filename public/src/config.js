@@ -42,6 +42,7 @@ export const CONFIG = {
   LOCAL_TODO_PATH:   '/api/todos',    // CRUD endpoint for the shopping/todo list
   LOCAL_PHOTOS_PATH: '/api/photos',   // upload / list / download endpoint for the photo gallery
   LOCAL_SHARE_PATH:  '/api/share',    // general-purpose file storage (any type, ≤ 100 MB)
+  LOCAL_SCAN_PATH:   '/api/scan',     // eSCL scanner → PDF in Share
   LOCAL_CHAT_PATH:   '/api/chat',     // Hauschat: device registry + message relay
   LOCAL_CONFIG_PATH: '/api/config',   // weather location + transit stops (kept off the public repo)
   LOCAL_BG_PATH:     '/assets/family-bg.jpg', // family photo served by the local server

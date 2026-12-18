@@ -1525,3 +1525,22 @@ html[data-scale="extra-gross"] body { zoom: 1.30; }
   font-size: 0.95rem;
   appearance: auto;
 }
+/* ── Scan (Unterseite von Diverses) ── */
+.scan-source { font-size: 0.85rem; color: var(--text-dim); margin: 14px 0 6px; min-height: 1.2em; }
+.scan-seg { display: flex; gap: 8px; margin: 10px 0; }
+.scan-seg-btn {
+  flex: 1;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 11px 6px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.scan-seg-btn.active { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+.scan-start { margin-top: 14px; padding: 18px; font-size: 1.05rem; }
+.scan-start:disabled { opacity: 0.5; cursor: default; }
+.scan-result { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.scan-result[hidden] { display: none; }
+.scan-result-name { font-size: 0.9rem; word-break: break-all; text-align: center; }

@@ -21,6 +21,7 @@ import { initInfo, setSwError } from './modules/info.js';
 import { initAudiotest }       from './modules/audiotest.js';
 import { initAi }             from './modules/ai.js';
 import { initShare }          from './modules/share.js';
+import { initScan }           from './modules/scan.js';
 import { initAdminBoard }     from './modules/adminboard.js';
 import { loadSiteConfig, getSiteConfig } from './siteConfig.js';
 import { isLocalAvailable }    from './localBridge.js';
@@ -88,6 +89,7 @@ export async function boot() {
   initAudiotest();
   initAi();
   initShare();
+  initScan();
   initAdminBoard();
 
   // Restore the last-open page only now — every subapp's `pwa:page`
@@ -138,7 +140,7 @@ async function updateLocalStatus() {
 // Subpages are opened from a menu rather than the tab bar (the colour picker
 // and Hauschat, from the "Diverses" menu). The value is the tab that stays
 // highlighted while the subpage is open.
-const SUBPAGE_OWNER = { color: 'diverses', hauschat: 'diverses', ai: 'diverses', share: 'diverses', info: 'diverses', adminboard: 'diverses' };
+const SUBPAGE_OWNER = { color: 'diverses', hauschat: 'diverses', ai: 'diverses', share: 'diverses', scan: 'diverses', info: 'diverses', adminboard: 'diverses' };
 
 /**
  * Sets up the bottom tab bar and the subpage navigation.

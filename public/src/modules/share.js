@@ -469,4 +469,9 @@ export function initShare() {
   });
 
   window.addEventListener('online', () => { invalidateLocal(); load(); });
+
+  // Scan: "In Share öffnen" jumps to a folder; the page switch then triggers load().
+  window.addEventListener('pwa:share-open', e => {
+    if (typeof e.detail?.folder === 'string') currentFolder = e.detail.folder;
+  });
 }

@@ -67,6 +67,7 @@ const SHELL_ASSETS = [
   './src/modules/audiotest.js',
   './src/modules/ai.js',
   './src/modules/share.js',
+  './src/modules/scan.js',
   './src/modules/adminboard.js',
   './src/ultrasound.js',
   './src/ultrasoundChannel.js',

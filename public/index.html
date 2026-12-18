@@ -77,6 +77,7 @@
         <span class="menu-label">Share</span>
         <span class="menu-chevron">›</span>
       </button>
+      <button class="menu-item" data-subpage="scan" data-min-role="Power"><span class="menu-icon">📠</span><span class="menu-label">Scan</span><span class="menu-chevron">›</span></button>
       <button class="menu-item" data-subpage="color">
         <span class="menu-icon">🎨</span>
         <span class="menu-label">Farbe</span>
@@ -231,6 +232,30 @@
       <button class="add-btn" id="adminboard-send" aria-label="Senden">→</button>
     </div>
     <button class="ai-clear-btn" id="adminboard-clear">Löschen</button>
+  </div>
+
+  <!-- ── SCAN (Unterseite von Diverses) — Dokumente vom Drucker-Scanner nach Share ── -->
+  <div id="page-scan" class="page">
+    <button class="subpage-back" data-back="diverses">‹ Diverses</button>
+    <p class="section-label">Scan</p>
+    <div class="offline-banner" id="scan-offline-banner">
+      📵 Nicht im Heim-WLAN — Scanner nicht verfügbar
+    </div>
+    <p class="scan-source" id="scan-source"></p>
+    <div class="scan-seg" role="group" aria-label="Farbe">
+      <button class="scan-seg-btn" data-scan-color="color">Farbe</button>
+      <button class="scan-seg-btn" data-scan-color="gray">Graustufen</button>
+    </div>
+    <div class="scan-seg" role="group" aria-label="Qualität">
+      <button class="scan-seg-btn" data-scan-dpi="200">Standard (200 dpi)</button>
+      <button class="scan-seg-btn" data-scan-dpi="600">Hoch (600 dpi)</button>
+    </div>
+    <button class="photo-upload-btn scan-start" id="scan-start-btn">Scannen</button>
+    <div class="photo-status" id="scan-status"></div>
+    <div class="scan-result" id="scan-result" hidden>
+      <span class="scan-result-name" id="scan-result-name"></span>
+      <button class="photo-upload-btn" id="scan-open-btn">In Share öffnen</button>
+    </div>
   </div>
 
   <!-- ── SHARE (Unterseite von Diverses) — Allzweck-Dateiablage ────── -->
