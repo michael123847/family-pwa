@@ -745,7 +745,7 @@ input[type=range]:active::-webkit-slider-thumb {
 }
 .share-row {
   display: grid;
-  grid-template-columns: 32px minmax(0,1fr) auto auto auto auto;
+  grid-template-columns: 32px minmax(0,1fr) auto auto auto;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
@@ -756,15 +756,36 @@ input[type=range]:active::-webkit-slider-thumb {
 .share-icon { font-size: 1.3rem; text-align: center; }
 .share-name {
   font-size: 0.9rem;
+  /* Up to two lines: the end of a name (the topic of a scan) must stay readable. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .share-size {
   font-size: 0.75rem;
   color: var(--text-dim);
   white-space: nowrap;
 }
+/* Row menu opens upwards when the tab bar would cover it. */
+.photo-menu-list.open-up { top: auto; bottom: calc(100% + 4px); }
+
+/* Rename dialog: base name input + fixed extension */
+.share-rename-field { display: flex; align-items: center; gap: 6px; }
+.share-rename-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: var(--text);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+}
+#share-rename-ext { color: var(--text-dim); font-size: 0.9rem; }
+.share-rename-error { margin: 8px 0 12px; font-size: 0.85rem; color: #ff5d5d; min-height: 1.2em; }
+#share-rename-dialog { background: #1c2230; }
 
 /* Conflict dialog (Ersetzen / Beide behalten / Abbrechen) */
 .share-conflict-backdrop {
@@ -1544,3 +1565,5 @@ html[data-scale="extra-gross"] body { zoom: 1.30; }
 .scan-result { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .scan-result[hidden] { display: none; }
 .scan-result-name { font-size: 0.9rem; word-break: break-all; text-align: center; }
+.scan-result-hint { font-size: 0.8rem; color: var(--text-dim); text-align: center; }
+.scan-result-hint:empty { display: none; }

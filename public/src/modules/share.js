@@ -10,6 +10,7 @@
  *  - No thumbnails — list view with file icon + name + size
  *  - Filename conflicts trigger a Windows-style modal: Ersetzen / Beide
  *    behalten / Abbrechen
+ *  - Each file row has a download button and a ⋮ menu (rename, print, delete)
  */
 
 import { CONFIG } from '../config.js';
@@ -25,6 +26,7 @@ const MAX_BYTES        = 100 * 1024 * 1024;
 
 let currentFolder = '';        // "" = root
 let folderList    = [];        // [{ path, fileCount }, ...]
+let openRowMenu   = null;      // { wrap, btn, list } of the one open row menu
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -149,16 +151,23 @@ function renderList(items) {
   const foldersHasKids = document.getElementById('share-folders').children.length > 0;
 
   list.innerHTML = '';
+  openRowMenu = null;
   empty.style.display = (items.length || foldersHasKids) ? 'none' : 'block';
 
   for (const meta of items) {
     const row = document.createElement('div');
     row.className = 'share-row';
 
-    row.innerHTML = `
-      <span class="share-icon">${fileIconFor(meta.name)}</span>
-      <span class="share-name" title="${esc(meta.name)}">${esc(meta.name)}</span>
-      <span class="share-size">${fmtSize(meta.size)}</span>`;
+    // DOM nodes + textContent: file names are server data, never markup.
+    const part = (cls, text) => {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = text;
+      return s;
+    };
+    const name = part('share-name', meta.name);
+    name.title = meta.name;
+    row.append(part('share-icon', fileIconFor(meta.name)), name, part('share-size', fmtSize(meta.size)));
 
     const dl = document.createElement('button');
     dl.className = 'photo-dl';
@@ -166,26 +175,136 @@ function renderList(items) {
     dl.title = 'Herunterladen';
     dl.addEventListener('click', () => downloadFile(meta));
 
-    const pr = document.createElement('button');
-    pr.className = 'photo-print';
-    pr.textContent = '🖨';
-    pr.title = 'Drucken';
-    pr.addEventListener('click', () => printFile(meta));
-
-    const del = document.createElement('button');
-    del.className = 'photo-del';
-    del.textContent = '✕';
-    del.title = 'Löschen';
-    del.addEventListener('click', () => deleteFile(meta));
-
-    row.append(dl, pr, del);
+    row.append(dl, rowMenu(meta));
     list.appendChild(row);
   }
 }
 
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                  .replace(/"/g, '&quot;');
+// ── Row (⋮) menu ──────────────────────────────────────────────────────────────
+
+function rowMenu(meta) {
+  const wrap = document.createElement('div');
+  wrap.className = 'photo-menu share-row-menu';
+
+  const btn = document.createElement('button');
+  btn.className = 'photo-menu-btn';
+  btn.textContent = '⋮';
+  btn.setAttribute('aria-label', 'Aktionen für ' + meta.name);
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-expanded', 'false');
+
+  const list = document.createElement('div');
+  list.className = 'photo-menu-list';
+  list.setAttribute('role', 'menu');
+  list.hidden = true;
+
+  for (const [action, label, run] of [
+    ['rename', 'Umbenennen', renameFile],
+    ['print',  'Drucken',    printFile],
+    ['delete', 'Löschen',    deleteFile],
+  ]) {
+    const item = document.createElement('button');
+    item.className = 'photo-menu-item';
+    item.setAttribute('role', 'menuitem');
+    item.dataset.action = action;
+    item.textContent = label;
+    item.addEventListener('click', () => { closeRowMenu(); run(meta); });
+    list.appendChild(item);
+  }
+
+  btn.addEventListener('click', () => {
+    const wasOpen = openRowMenu?.wrap === wrap;
+    closeRowMenu();
+    closeMenu();
+    if (wasOpen) return;
+    list.classList.remove('open-up');
+    list.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    openRowMenu = { wrap, btn, list };
+    // No room above the bottom tab bar → open upwards.
+    const limit = document.querySelector('.tab-bar')?.getBoundingClientRect().top || window.innerHeight;
+    if (list.getBoundingClientRect().bottom > limit) list.classList.add('open-up');
+  });
+
+  wrap.append(btn, list);
+  return wrap;
+}
+
+function closeRowMenu() {
+  if (!openRowMenu) return;
+  openRowMenu.list.hidden = true;
+  openRowMenu.btn.setAttribute('aria-expanded', 'false');
+  openRowMenu = null;
+}
+
+// ── Rename dialog ─────────────────────────────────────────────────────────────
+
+/** [base, extension incl. dot] — the same split the server uses. */
+function splitName(name) {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 && !/\s/.test(name.slice(dot)) ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+}
+
+let renaming = null;   // { meta, busy } while the dialog is open
+
+function renameFile(meta) {
+  const [base, ext] = splitName(meta.name);
+  renaming = { meta, busy: false };
+  const input = document.getElementById('share-rename-input');
+  input.value = base;
+  document.getElementById('share-rename-ext').textContent = ext;
+  document.getElementById('share-rename-error').textContent = '';
+  document.getElementById('share-rename-ok').disabled = false;
+  document.getElementById('share-rename-dialog').hidden = false;
+  document.getElementById('share-rename-backdrop').hidden = false;
+  input.focus();
+  input.select();
+}
+
+function closeRename() {
+  renaming = null;
+  document.getElementById('share-rename-dialog').hidden = true;
+  document.getElementById('share-rename-backdrop').hidden = true;
+}
+
+async function submitRename(e) {
+  e.preventDefault();
+  const current = renaming;
+  if (!current || current.busy) return;
+  const errorEl = document.getElementById('share-rename-error');
+  const okBtn   = document.getElementById('share-rename-ok');
+  const name    = document.getElementById('share-rename-input').value.trim();
+  if (!name) { errorEl.textContent = 'Bitte einen Namen eingeben.'; return; }
+  if (name === splitName(current.meta.name)[0]) { closeRename(); return; }
+
+  current.busy = okBtn.disabled = true;
+  errorEl.textContent = '';
+  let message = 'Umbenennen fehlgeschlagen.';
+  try {
+    const r = await api('/' + current.meta.id, {
+      method:  'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ name }),
+    });
+    if (r.ok) {
+      if (renaming === current) closeRename();
+      setStatus('Datei umbenannt.');
+      load();
+      return;
+    }
+    const b = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      message = b.error === 'name exists' ? 'Eine Datei mit diesem Namen gibt es bereits.' : (b.error || message);
+    } else if (r.status === 404) {
+      message = 'Datei nicht mehr vorhanden.';
+      load();
+    }
+  } catch {
+    message = 'Server nicht erreichbar.';
+  }
+  if (renaming !== current) return;   // cancelled meanwhile
+  current.busy = okBtn.disabled = false;
+  errorEl.textContent = message;
 }
 
 // ── Actions ───────────────────────────────────────────────────────────────────
@@ -311,9 +430,10 @@ async function uploadFiles(fileList) {
     return;
   }
 
-  let done = 0, skipped = 0, errors = 0, netDown = false;
+  let done = 0, skipped = 0, errors = 0, blocked = 0, netDown = false;
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
+    if (/\.json\s*$/i.test(file.name)) { blocked++; continue; }   // the server refuses them too
     setStatus(`Lade hoch… (${i + 1}/${files.length}) ${file.name}`);
     // uploadOne throws on a network error (the server is gone). Catch it so the
     // status never stays on "Lade hoch…"; the remaining files would fail too.
@@ -338,10 +458,11 @@ async function uploadFiles(fileList) {
   const parts = [];
   if (done)    parts.push(`${done} hochgeladen`);
   if (skipped) parts.push(`${skipped} übersprungen`);
+  if (blocked) parts.push(`${blocked} abgelehnt (.json-Dateien sind nicht erlaubt)`);
   if (errors)  parts.push(`${errors} Fehler`);
   let summary = parts.join(', ');
   if (netDown) summary += (summary ? ' — ' : '') + 'Server nicht erreichbar';
-  setStatus(summary ? summary + '.' : '', errors > 0);
+  setStatus(summary ? summary + '.' : '', errors > 0 || blocked > 0);
   load();
 }
 
@@ -455,6 +576,7 @@ export function initShare() {
 
   document.getElementById('share-menu-btn').addEventListener('click', e => {
     e.stopPropagation();
+    closeRowMenu();
     toggleMenu();
   });
   document.getElementById('share-menu-newfolder').addEventListener('click', createFolderInteractive);
@@ -462,9 +584,21 @@ export function initShare() {
 
   document.addEventListener('click', e => {
     if (!e.target.closest('#share-menu')) closeMenu();
+    if (openRowMenu && !openRowMenu.wrap.contains(e.target)) closeRowMenu();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (renaming) { closeRename(); return; }
+    if (openRowMenu) { const { btn } = openRowMenu; closeRowMenu(); btn.focus(); }
   });
 
+  document.getElementById('share-rename-dialog').addEventListener('submit', submitRename);
+  document.getElementById('share-rename-cancel').addEventListener('click', closeRename);
+  document.getElementById('share-rename-backdrop').addEventListener('click', closeRename);
+
   window.addEventListener('pwa:page', e => {
+    closeRowMenu();
+    closeRename();
     if (e.detail === 'share') { invalidateLocal(); load(); }
   });
 

@@ -254,6 +254,7 @@
     <div class="photo-status" id="scan-status"></div>
     <div class="scan-result" id="scan-result" hidden>
       <span class="scan-result-name" id="scan-result-name"></span>
+      <span class="scan-result-hint" id="scan-result-hint" role="status"></span>
       <button class="photo-upload-btn" id="scan-open-btn">In Share öffnen</button>
     </div>
   </div>
@@ -283,6 +284,21 @@
     <div class="photo-folders" id="share-folders"></div>
     <div class="share-list" id="share-list"></div>
     <div class="photo-empty" id="share-empty">Noch keine Dateien — lade eine über den Knopf oben hoch.</div>
+
+    <!-- Rename dialog (row menu › Umbenennen) -->
+    <div class="share-conflict-backdrop" id="share-rename-backdrop" hidden></div>
+    <form class="share-conflict-dialog" id="share-rename-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="share-rename-title">
+      <p id="share-rename-title" class="share-conflict-title">Umbenennen</p>
+      <div class="share-rename-field">
+        <input type="text" id="share-rename-input" autocomplete="off" spellcheck="false" aria-label="Neuer Name">
+        <span id="share-rename-ext"></span>
+      </div>
+      <p class="share-rename-error" id="share-rename-error" role="alert"></p>
+      <div class="share-conflict-actions">
+        <button type="button" class="share-conflict-btn share-conflict-btn-cancel" id="share-rename-cancel">Abbrechen</button>
+        <button type="submit" class="share-conflict-btn share-conflict-btn-primary" id="share-rename-ok">Umbenennen</button>
+      </div>
+    </form>
 
     <!-- Conflict dialog (Windows-style overwrite / rename / cancel) -->
     <div class="share-conflict-backdrop" id="share-conflict-backdrop" hidden></div>
